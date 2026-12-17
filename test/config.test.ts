@@ -64,6 +64,9 @@ describe('parseConfig', () => {
     expect(parseConfig({ ...minimal, ignoreDirty: 'x' }).problems.join()).toContain('ignoreDirty')
   })
 
+  it('rejects an out that is the repository root', () => {
+    for (const out of ['.', './', '.\\', 'a/..', './.']) expect(parseConfig({ ...minimal, out }).problems.join()).toContain('out')
+  })
   it('rejects absolute or escaping out paths', () => {
     expect(parseConfig({ ...minimal, out: '/abs' }).problems.join()).toContain('out')
     expect(parseConfig({ ...minimal, out: '../x' }).problems.join()).toContain('out')

@@ -74,7 +74,9 @@ function strList(obj: Obj, key: string, problems: string[]): string[] {
 
 function isInsideRepo(p: string): boolean {
   if (p.startsWith('/') || p.startsWith('\\') || /^[A-Za-z]:/.test(p)) return false
-  return !p.split(/[\\/]+/).includes('..')
+  const parts = p.split(/[\\/]+/)
+  if (parts.includes('..')) return false
+  return parts.some((x) => x !== '' && x !== '.') // '.', './' would be the repo root
 }
 
 function parseSteps(raw: unknown, problems: string[]): Step[] {

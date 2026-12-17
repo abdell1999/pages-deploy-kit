@@ -10,6 +10,7 @@ export interface PublishResult { status: 'pushed' | 'no-changes' | 'dry-run'; di
 export async function verifyOutput(deps: Deps, outAbs: string, config: DeployConfig): Promise<string[]> {
   const problems: string[] = []
   if (!(await deps.exists(`${outAbs}/index.html`))) problems.push(`${outAbs}/index.html is missing`)
+  if (await deps.exists(`${outAbs}/.git`)) problems.push(`${outAbs}/.git exists; the output must not contain a git repository`)
   for (const file of config.requiredFiles) {
     if (!(await deps.exists(`${outAbs}/${file}`))) problems.push(`required file ${file} is missing from ${outAbs}`)
   }

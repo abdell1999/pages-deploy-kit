@@ -152,6 +152,15 @@ describe('publish', () => {
     expect(deps.files.get(`${r.dir}/404.html`)).toBe('<h1>hi</h1>')
   })
 
+  it('refuses an output that contains .git and runs no git', async () => {
+    const deps = setup()
+    deps.files.set(`${OUT}/.git/config`, 'x')
+    const err = await run(deps).catch((e) => e)
+    expect(err).toBeInstanceOf(DeployError)
+    expect(err.message).toContain('.git')
+    expect(deps.calls).toEqual([])
+  })
+
   it('does not clone when the output has problems', async () => {
     const deps = fakeDeps()
     await expect(run(deps)).rejects.toBeInstanceOf(DeployError)
