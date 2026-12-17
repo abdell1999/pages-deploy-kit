@@ -17,7 +17,7 @@ Your steps are written once, in a config file, and the same file serves your mac
 npm install --save-dev pages-deploy-kit
 ```
 
-Node 20 or newer, and `git` on the PATH. `gh` is only needed if you use `githubVariables` locally. The package has no runtime dependencies.
+Node 20 or newer, and `git` 2.31 or newer on the PATH (the token is passed with `GIT_CONFIG_COUNT`, which older versions ignore). `gh` is only needed if you use `githubVariables` locally. The package has no runtime dependencies.
 
 It is convenient to add a script:
 
@@ -69,7 +69,7 @@ A file with unknown fields or wrong types is rejected, and every problem is list
 
 ### Steps
 
-- Each step is announced by its `name`. If one fails, the deploy stops with its exit code and name, and nothing is published.
+- Each step is announced by its `name`. If one fails, the deploy stops, nothing is published and it exits with code 1; the message shows the step's name and its exit code.
 - Steps marked `"tests": true` are skipped with `--skip-tests`.
 - `{out}` in `run` is replaced by the absolute path of `out`, already wrapped in double quotes, so paths with spaces arrive as one argument.
 - `run` goes through the system shell: `cmd.exe` on Windows, `sh` elsewhere. Do not write `VAR=value command`, which does not work in `cmd.exe`; put variables in `env` instead.
@@ -87,7 +87,7 @@ pages-deploy-kit check
 |---|---|
 | `deploy` (default) | Checks, runs the steps, publishes. |
 | `check` | Validates the config, the repository state and that the publish branch exists in the public repo (`git ls-remote`). Runs no step and publishes nothing. |
-| `--dry-run` | Does everything except the push. The clone is kept and its path is printed, so you can inspect the commit. |
+| `--dry-run` | Does everything except the push. The clone is kept and its path is printed, so you can inspect the commit. If there is nothing to commit, the clone is removed. |
 | `--skip-tests` | Skips the steps marked `tests: true`. |
 | `--publish-only` | Does not run the steps; publishes an output that already exists. For workflows that build in one job and publish in another. The checks on `index.html` and `requiredFiles` still apply. |
 | `--help`, `-h` | Shows the help. |
@@ -115,6 +115,7 @@ CI is detected with `GITHUB_ACTIONS=true`.
 
 ```yaml
 - uses: actions/checkout@v7
+  with: { persist-credentials: false }
 - uses: actions/setup-node@v7
   with: { node-version: "22" }
 - run: npm ci
@@ -122,15 +123,19 @@ CI is detected with `GITHUB_ACTIONS=true`.
   env:
     DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
     DEPLOY_EMAIL: ${{ secrets.EMAIL }}
+    # One line per name in "githubVariables":
+    SITE_URL: ${{ vars.SITE_URL }}
 ```
+
+`persist-credentials: false` keeps `actions/checkout` from saving its own authorization header in the checkout's git config; the tool sends its own, and git would otherwise send both.
 
 `DEPLOY_TOKEN` must be a token with write access to the public repository. Concurrency (`concurrency:` in the workflow) is up to you. A rejected push fails with a message telling you to run again; it never uses `--force` and never retries.
 
 ## What it does with the token
 
 - It is passed to git only as an `http.https://github.com/.extraheader` setting (`GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_0`, `GIT_CONFIG_VALUE_0`) in the environment of the git process. It is never in a URL, a command-line argument, `.git/config` or a file.
-- Everything printed passes through a filter that replaces the token and its base64 form with `***`, including git error output.
-- It is not given to your steps.
+- Everything the tool prints passes through a filter that replaces the token and its base64 form with `***`, including git error output.
+- It is not given to your steps. Their output goes straight to the console and is not filtered, which is safe because they never receive the token.
 
 ## Safety
 
