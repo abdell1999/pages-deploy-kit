@@ -56,7 +56,7 @@ test/
 
 ---
 
-### Tarea 1: Esqueleto del paquete y configuración
+### Task 1 (Tarea 1): Esqueleto del paquete y configuración
 
 **Ficheros:**
 - Crear: `package.json`, `tsconfig.json`, `tsup.config.ts`, `vitest.config.ts`, `LICENSE` (MIT, «Abdellah (abdell1999)», 2026), `.gitignore` (`node_modules`, `dist`), `src/errors.ts`, `src/config.ts`
@@ -93,7 +93,7 @@ test/
 - [ ] **Paso 6:** `npx -y pnpm@10 test` y `typecheck` → pasan.
 - [ ] **Paso 7:** commit `feat: esqueleto y configuración` (incluye `pnpm-lock.yaml`).
 
-### Tarea 2: Argumentos y ocultar el token
+### Task 2 (Tarea 2): Argumentos y ocultar el token
 
 **Ficheros:**
 - Crear: `src/args.ts`, `src/redact.ts`
@@ -124,7 +124,7 @@ test/
 - [ ] **Paso 4:** test y typecheck → pasan.
 - [ ] **Paso 5:** commit `feat: argumentos y ocultar el token`.
 
-### Tarea 3: Deps reales y falsos
+### Task 3 (Tarea 3): Deps reales y falsos
 
 **Ficheros:**
 - Crear: `src/deps.ts`, `test/fakeDeps.ts`
@@ -176,7 +176,7 @@ test/
 - [ ] **Paso 4:** test y typecheck → pasan.
 - [ ] **Paso 5:** commit `feat: deps reales y falsos para tests`.
 
-### Tarea 4: Contexto local/CI y comprobaciones del repo
+### Task 4 (Tarea 4): Contexto local/CI y comprobaciones del repo
 
 **Ficheros:**
 - Crear: `src/context.ts`, `src/checks.ts`
@@ -221,7 +221,7 @@ test/
 - [ ] **Paso 4:** test y typecheck → pasan.
 - [ ] **Paso 5:** commit `feat: contexto local/CI y comprobaciones del repo`.
 
-### Tarea 5: Entorno y pasos de la app
+### Task 5 (Tarea 5): Entorno y pasos de la app
 
 **Ficheros:**
 - Crear: `src/steps.ts`
@@ -258,7 +258,7 @@ test/
 - [ ] **Paso 4:** test y typecheck → pasan.
 - [ ] **Paso 5:** commit `feat: entorno y pasos de la app`.
 
-### Tarea 6: Publicar
+### Task 6 (Tarea 6): Publicar
 
 **Ficheros:**
 - Crear: `src/publish.ts`
@@ -322,7 +322,7 @@ test/
 - [ ] **Paso 4:** test y typecheck → pasan.
 - [ ] **Paso 5:** commit `feat: publicar en el repo público`.
 
-### Tarea 7: Comandos, CLI, README y ensayo real
+### Task 7 (Tarea 7): Comandos, CLI, README y ensayo real
 
 **Ficheros:**
 - Crear: `src/commands.ts`, `src/cli.ts`, `README.md`
