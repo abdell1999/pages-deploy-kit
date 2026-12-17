@@ -78,4 +78,16 @@ describe('realDeps processes', () => {
   it('shell returns the exit code', async () => {
     expect(await deps.shell('node -e "process.exit(3)"', { cwd: base, env: {} })).toBe(3)
   })
+
+  it('shell removes variables whose value is undefined', async () => {
+    process.env.PDK_SECRET_TEST = 'shh'
+    try {
+      const code = await deps.shell('node -e "process.exit(process.env.PDK_SECRET_TEST === undefined ? 0 : 5)"', {
+        cwd: base, env: { PDK_SECRET_TEST: undefined },
+      })
+      expect(code).toBe(0)
+    } finally {
+      delete process.env.PDK_SECRET_TEST
+    }
+  })
 })

@@ -1,7 +1,7 @@
 import type { Deps, RunResult } from '../src/deps'
 
 export interface RunCall { cmd: string; args: string[]; opts?: { cwd?: string; env?: Record<string, string> } }
-export interface ShellCall { command: string; cwd: string; env: Record<string, string> }
+export interface ShellCall { command: string; cwd: string; env: Record<string, string | undefined> }
 
 /**
  * In-memory Deps for tests.

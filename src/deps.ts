@@ -9,8 +9,11 @@ export interface RunResult { code: number; stdout: string; stderr: string }
 export interface Deps {
   /** Runs a command without a shell; output is captured. `env` is merged over process.env. */
   run(cmd: string, args: string[], opts?: { cwd?: string; env?: Record<string, string> }): Promise<RunResult>
-  /** Runs a command line through the system shell (shell: true) with inherited stdio; returns the exit code. */
-  shell(command: string, opts: { cwd: string; env: Record<string, string> }): Promise<number>
+  /**
+   * Runs a command line through the system shell (shell: true) with inherited stdio; returns the exit code.
+   * `env` is merged over process.env; a key whose value is `undefined` is removed from the child's environment.
+   */
+  shell(command: string, opts: { cwd: string; env: Record<string, string | undefined> }): Promise<number>
   readFile(path: string): Promise<string>
   writeFile(path: string, data: string): Promise<void>
   exists(path: string): Promise<boolean>

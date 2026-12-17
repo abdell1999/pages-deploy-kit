@@ -32,7 +32,7 @@ export function expandOut(run: string, outAbs: string): string {
 }
 
 export async function runSteps(
-  deps: Deps, root: string, steps: Step[], env: Record<string, string>,
+  deps: Deps, root: string, steps: Step[], env: Record<string, string | undefined>,
   opts: { skipTests: boolean; outAbs: string },
 ): Promise<void> {
   for (const step of steps) {
