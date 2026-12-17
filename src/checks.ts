@@ -1,5 +1,6 @@
 import type { DeployConfig } from './config'
 import type { Deps } from './deps'
+import { gitAuthEnv, makeRedactor } from './redact'
 
 /** True if `path` equals a prefix or lies under it. Windows separators are normalized. */
 export function isIgnoredPath(path: string, prefixes: string[]): boolean {
@@ -53,9 +54,22 @@ export async function localRepoChecks(
   return { problems, warnings }
 }
 
+export type RemoteBranch = 'exists' | 'missing' | { error: string }
+
+/**
+ * Asks the public repo whether `branch` exists. Runs in `deps.neutralDir`, outside the checkout, so that a local
+ * auth header (actions/checkout persists one) is not sent next to ours. A git failure is an error, not "missing".
+ */
 export async function remoteBranchExists(
-  deps: Deps, publicRepo: string, branch: string, env?: Record<string, string>,
-): Promise<boolean> {
-  const r = await deps.run('git', ['ls-remote', '--heads', `https://github.com/${publicRepo}.git`, branch], env ? { env } : undefined)
-  return r.code === 0 && r.stdout.trim() !== ''
+  deps: Deps, publicRepo: string, branch: string, token?: string,
+): Promise<RemoteBranch> {
+  const ref = `refs/heads/${branch}`
+  const env = token ? { ...gitAuthEnv(token), GIT_TERMINAL_PROMPT: '0' } : undefined
+  const r = await deps.run(
+    'git', ['ls-remote', '--heads', `https://github.com/${publicRepo}.git`, ref],
+    { cwd: deps.neutralDir, ...(env ? { env } : {}) },
+  )
+  if (r.code !== 0) return { error: makeRedactor(token)(r.stderr.trim()) || `git ls-remote exited with code ${r.code}` }
+  const found = r.stdout.split(/\r?\n/).some((line) => line.split('\t')[1]?.trim() === ref)
+  return found ? 'exists' : 'missing'
 }

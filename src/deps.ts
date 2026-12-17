@@ -27,6 +27,11 @@ export interface Deps {
   /** Creates a fresh empty folder in the OS temp dir, named after `prefix`. */
   makeTempDir(prefix: string): Promise<string>
   log(line: string): void
+  /**
+   * A folder outside any repository (the OS temp dir). Network git commands that need no repository run here,
+   * so they do not read the local config of the checkout (where actions/checkout leaves its own auth header).
+   */
+  neutralDir: string
   env: Record<string, string | undefined>
   platform: NodeJS.Platform
 }
@@ -68,6 +73,7 @@ export function realDeps(): Deps {
     copyFile: (from, to) => fs.copyFile(from, to),
     makeTempDir: (prefix) => fs.mkdtemp(join(tmpdir(), prefix)),
     log: (line) => { console.log(line) },
+    neutralDir: tmpdir(),
     env: process.env,
     platform: process.platform,
   }

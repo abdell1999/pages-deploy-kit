@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { isIgnoredPath, localRepoChecks, remoteBranchExists } from '../src/checks'
 import type { DeployConfig } from '../src/config'
+import { gitAuthEnv } from '../src/redact'
 import { fakeDeps } from './fakeDeps'
 
 const config = (ignoreDirty: string[] = []): DeployConfig => ({
@@ -98,17 +99,35 @@ describe('localRepoChecks', () => {
 })
 
 describe('remoteBranchExists', () => {
-  it('is true when ls-remote prints the branch', async () => {
+  const LINE = 'git ls-remote --heads https://github.com/o/p.git refs/heads/prod'
+  it('is exists when ls-remote prints exactly the branch ref', async () => {
     const deps = fakeDeps()
-    deps.responses['git ls-remote --heads https://github.com/o/p.git prod'] = { stdout: 'abc\trefs/heads/prod\n' }
-    expect(await remoteBranchExists(deps, 'o/p', 'prod')).toBe(true)
+    deps.responses[LINE] = { stdout: 'abc\trefs/heads/prod\n' }
+    expect(await remoteBranchExists(deps, 'o/p', 'prod')).toBe('exists')
   })
-  it('is false on empty output', async () => {
-    expect(await remoteBranchExists(fakeDeps(), 'o/p', 'prod')).toBe(false)
+  it('is missing on empty output', async () => {
+    expect(await remoteBranchExists(fakeDeps(), 'o/p', 'prod')).toBe('missing')
   })
-  it('passes env to run', async () => {
+  it('does not take a longer ref ending in the branch for the branch', async () => {
     const deps = fakeDeps()
-    await remoteBranchExists(deps, 'o/p', 'prod', { A: 'b' })
-    expect(deps.calls[0].opts?.env).toEqual({ A: 'b' })
+    deps.responses[LINE] = { stdout: 'abc\trefs/heads/x/prod\n' }
+    expect(await remoteBranchExists(deps, 'o/p', 'prod')).toBe('missing')
+  })
+  it('reports a git failure as an error with the token redacted, not as missing', async () => {
+    const deps = fakeDeps()
+    const b64 = Buffer.from('x-access-token:t0k').toString('base64')
+    deps.responses[LINE] = { code: 128, stderr: `fatal: unable to access: 400 (Basic ${b64} t0k)\n` }
+    const r = await remoteBranchExists(deps, 'o/p', 'prod', 't0k')
+    expect(r).toEqual({ error: 'fatal: unable to access: 400 (Basic *** ***)' })
+  })
+  it('runs outside the source checkout, with the auth env when there is a token', async () => {
+    const deps = fakeDeps()
+    await remoteBranchExists(deps, 'o/p', 'prod', 't0k')
+    expect(deps.calls[0].opts?.cwd).toBe(deps.neutralDir)
+    expect(deps.calls[0].opts?.env).toEqual({ ...gitAuthEnv('t0k'), GIT_TERMINAL_PROMPT: '0' })
+    const plain = fakeDeps()
+    await remoteBranchExists(plain, 'o/p', 'prod')
+    expect(plain.calls[0].opts?.cwd).toBe(plain.neutralDir)
+    expect(plain.calls[0].opts?.env).toBeUndefined()
   })
 })

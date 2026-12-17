@@ -6,7 +6,7 @@ import { resolveContext, type Context } from './context'
 import type { Deps } from './deps'
 import { DeployError } from './errors'
 import { publish } from './publish'
-import { gitAuthEnv, makeRedactor } from './redact'
+import { makeRedactor } from './redact'
 import { buildStepEnv, runSteps } from './steps'
 
 export const USAGE = [
@@ -74,9 +74,12 @@ export async function runCommand(
     }
 
     if (command === 'check') {
-      const netEnv = context.ci && context.token ? { ...gitAuthEnv(context.token), GIT_TERMINAL_PROMPT: '0' } : undefined
-      if (!(await remoteBranchExists(safe, config.publicRepo, config.branch, netEnv))) {
+      const remote = await remoteBranchExists(safe, config.publicRepo, config.branch, context.ci ? context.token : undefined)
+      if (remote === 'missing') {
         return fail([`branch ${config.branch} does not exist in ${config.publicRepo} (create it first)`])
+      }
+      if (remote !== 'exists') {
+        return fail([`could not check branch ${config.branch} of ${config.publicRepo}:\n${remote.error}`])
       }
       say('All checks passed')
       return 0

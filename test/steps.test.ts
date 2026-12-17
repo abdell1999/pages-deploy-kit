@@ -31,6 +31,20 @@ describe('buildStepEnv', () => {
     await expect(p).rejects.toBeInstanceOf(DeployError)
     await expect(p).rejects.toThrow(/G.*gh auth login|gh auth login.*G/s)
   })
+  it('turns a missing gh into a DeployError that names the variable', async () => {
+    const deps = fakeDeps()
+    deps.run = async () => { throw Object.assign(new Error('spawn gh ENOENT'), { code: 'ENOENT' }) }
+    const p = buildStepEnv(deps, config({ githubVariables: ['G'] }), local)
+    await expect(p).rejects.toBeInstanceOf(DeployError)
+    await expect(p).rejects.toThrow(/G/)
+    await expect(p).rejects.toThrow(/install.*gh|gh.*install/is)
+    await expect(p).rejects.toThrow(/gh auth login/)
+  })
+  it('includes the gh error output when gh fails', async () => {
+    const deps = fakeDeps()
+    deps.responses['gh variable get G'] = { code: 1, stderr: 'HTTP 404: variable G was not found\n' }
+    await expect(buildStepEnv(deps, config({ githubVariables: ['G'] }), local)).rejects.toThrow(/HTTP 404: variable G was not found/)
+  })
   it('fails when gh prints nothing', async () => {
     const deps = fakeDeps()
     deps.responses['gh variable get G'] = { stdout: '  \n' }

@@ -104,6 +104,25 @@ describe('runCommand', () => {
     expect(cloned(deps)).toBe(false)
   })
 
+  it('check reports a failing ls-remote with its stderr, not as a missing branch', async () => {
+    const deps = localDeps()
+    deps.responses['git ls-remote'] = { code: 128, stderr: 'fatal: unable to access: The requested URL returned error: 400\n' }
+    expect(await runCommand('check', flags(), deps, ROOT)).toBe(1)
+    const log = deps.logs.join('\n')
+    expect(log).toContain('error: 400')
+    expect(log).not.toContain('does not exist')
+  })
+
+  it('check in CI runs ls-remote outside the checkout with the token, and never logs it', async () => {
+    const deps = localDeps({ env: { GITHUB_ACTIONS: 'true', GITHUB_SHA: 'abc', GITHUB_REPOSITORY: 'o/app', DEPLOY_TOKEN: 'sekret-token' } })
+    deps.responses['git ls-remote'] = { code: 128, stderr: 'fatal: sekret-token' }
+    expect(await runCommand('check', flags(), deps, ROOT)).toBe(1)
+    const call = deps.calls.find((c) => c.args[0] === 'ls-remote')!
+    expect(call.opts?.cwd).toBe(deps.neutralDir)
+    expect(call.opts?.env).toHaveProperty('GIT_CONFIG_COUNT', '1')
+    expect(deps.logs.join('\n')).not.toContain('sekret-token')
+  })
+
   it('check passes when everything is fine', async () => {
     const deps = localDeps()
     expect(await runCommand('check', flags(), deps, ROOT)).toBe(0)

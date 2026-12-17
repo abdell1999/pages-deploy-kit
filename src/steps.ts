@@ -1,7 +1,8 @@
 import type { DeployConfig, Step } from './config'
 import type { Context } from './context'
-import type { Deps } from './deps'
+import type { Deps, RunResult } from './deps'
 import { DeployError } from './errors'
+import { makeRedactor } from './redact'
 
 const present = (deps: Deps, name: string): boolean => (deps.env[name] ?? '') !== ''
 
@@ -16,10 +17,17 @@ export async function buildStepEnv(deps: Deps, config: DeployConfig, context: Co
     if (context.ci) {
       throw new DeployError(`GitHub variable ${name} is not set. In CI pass it with vars.${name} in the workflow (env: ${name}: \${{ vars.${name} }}).`)
     }
-    const r = await deps.run('gh', ['variable', 'get', name, '--repo', context.sourceRepo])
+    const cannot = `Could not read the GitHub variable ${name} from ${context.sourceRepo}.`
+    let r: RunResult
+    try {
+      r = await deps.run('gh', ['variable', 'get', name, '--repo', context.sourceRepo])
+    } catch (e) {
+      throw new DeployError(`${cannot} Could not run gh (${e instanceof Error ? e.message : String(e)}). Define ${name} in your environment, or install the GitHub CLI (https://cli.github.com) and run: gh auth login`)
+    }
     const value = r.stdout.trim()
     if (r.code !== 0 || value === '') {
-      throw new DeployError(`Could not read the GitHub variable ${name} from ${context.sourceRepo}. Define ${name} in your environment or run: gh auth login`)
+      const stderr = makeRedactor(context.token)(r.stderr.trim())
+      throw new DeployError(`${cannot} Define ${name} in your environment or run: gh auth login${stderr ? `\n${stderr}` : ''}`)
     }
     env[name] = value
   }

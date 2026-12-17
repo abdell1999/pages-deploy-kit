@@ -13,6 +13,7 @@ export interface ShellCall { command: string; cwd: string; env: Record<string, s
  * - `logs`: every `log` line.
  * - `tempDirs`: folders handed out by makeTempDir (`/tmp/<prefix><n>`, n from 1).
  * - `removed`: paths passed to `remove` that were folders (a file removal only deletes the key).
+ * - `neutralDir`: '/neutral'.
  */
 export interface FakeDeps extends Deps {
   files: Map<string, string>
@@ -84,6 +85,7 @@ export function fakeDeps(overrides: Partial<FakeDeps> = {}): FakeDeps {
       return dir
     },
     log(line) { logs.push(line) },
+    neutralDir: '/neutral',
     env: {},
     platform: 'linux',
     ...overrides,
