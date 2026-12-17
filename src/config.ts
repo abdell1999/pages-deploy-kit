@@ -1,4 +1,6 @@
-export const CONFIG_FILE = 'pages-deploy.config.json'
+import type { Deps } from './deps'
+
+export const CONFIG_FILE ='pages-deploy.config.json'
 
 export interface Step {
   name: string
@@ -19,11 +21,6 @@ export interface DeployConfig {
   ignoreDirty: string[]
   commitMessage: string
   sourceRepo?: string
-}
-
-export interface ConfigReader {
-  readFile(path: string): Promise<string>
-  exists(path: string): Promise<boolean>
 }
 
 type Obj = Record<string, unknown>
@@ -164,7 +161,7 @@ export function parseConfig(raw: unknown): Result {
   return { config, problems }
 }
 
-export async function loadConfig(deps: ConfigReader, root: string): Promise<Result> {
+export async function loadConfig(deps: Pick<Deps, 'readFile' | 'exists'>, root: string): Promise<Result> {
   const path = root.replace(/[\\/]+$/, '') + '/' + CONFIG_FILE
   if (!(await deps.exists(path))) {
     return { problems: [`${CONFIG_FILE} not found in ${root}. Run the command from the repository root.`] }
