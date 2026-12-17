@@ -31,4 +31,11 @@ describe('parseArgs', () => {
     expect(parseArgs(['deploy', 'x']).problems.length).toBe(1)
     expect(parseArgs(['frob']).problems.length).toBe(1)
   })
+  it('does not treat Object.prototype keys as flags', () => {
+    for (const word of ['toString', 'constructor', '__proto__']) {
+      const r = parseArgs([word])
+      expect(r.problems).toEqual([`unknown command ${word}`])
+      expect(r.flags).toEqual(off)
+    }
+  })
 })

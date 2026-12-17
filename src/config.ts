@@ -1,6 +1,6 @@
 import type { Deps } from './deps'
 
-export const CONFIG_FILE ='pages-deploy.config.json'
+export const CONFIG_FILE = 'pages-deploy.config.json'
 
 export interface Step {
   name: string
@@ -32,6 +32,7 @@ const TOP_KEYS = [
 ]
 const STEP_KEYS = ['name', 'run', 'tests']
 const REPO_RE = /^[\w.-]+\/[\w.-]+$/
+const BRANCH_RE = /^[A-Za-z0-9._/-]+$/
 
 function isObj(v: unknown): v is Obj {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -130,7 +131,13 @@ export function parseConfig(raw: unknown): Result {
     }
   }
 
-  const branch = optString(raw, 'branch', problems) ?? 'prod'
+  let branch = 'prod'
+  const b = optString(raw, 'branch', problems)
+  if (b !== undefined) {
+    if (!BRANCH_RE.test(b) || b.startsWith('-') || b.includes('..')) {
+      problems.push('"branch" may only contain letters, digits, ".", "_", "/" and "-", must not start with "-" and must not contain ".."')
+    } else branch = b
+  }
   const domain = optString(raw, 'domain', problems)
   const commitMessage = optString(raw, 'commitMessage', problems) ?? 'Update from {sourceUrl}/commit/{sha}'
   const sourceRepo = optRepo(raw, 'sourceRepo', problems)

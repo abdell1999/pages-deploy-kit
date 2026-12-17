@@ -53,6 +53,15 @@ describe('parseConfig', () => {
     expect(parseConfig({ ...minimal, steps: [{ name: 'ok', run: 'a' }, { name: 'x', run: '  ' }] }).problems.join()).toContain('steps[1].run')
   })
 
+  it('rejects a branch git could misread', () => {
+    for (const branch of ['-f', '--force', 'a..b', 'a b', 'prod;rm', 'x:y', '~1']) {
+      expect(parseConfig({ ...minimal, branch }).problems.join()).toContain('branch')
+    }
+    for (const branch of ['prod', 'gh-pages', 'release/v1.2', 'a_b']) {
+      expect(parseConfig({ ...minimal, branch }).problems).toEqual([])
+    }
+  })
+
   it('rejects unknown fields at top level and inside steps', () => {
     expect(parseConfig({ ...minimal, outDir: 'x' }).problems).toContain('unknown field "outDir"')
     const inStep = parseConfig({ ...minimal, steps: [{ name: 'a', run: 'b', cmd: 'c' }] }).problems.join()

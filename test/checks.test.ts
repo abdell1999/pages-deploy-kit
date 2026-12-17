@@ -63,6 +63,38 @@ describe('localRepoChecks', () => {
     expect(dry.problems).toEqual([])
     expect(dry.warnings.length).toBe(1)
   })
+  it('fails closed when git status fails', async () => {
+    const deps = setup()
+    deps.responses['git status --porcelain --untracked-files=no'] = { code: 128, stderr: 'fatal: not a git repository' }
+    const r = await localRepoChecks(deps, '/r', config(), false)
+    expect(r.problems.join('\n')).toContain('git status')
+    const dry = await localRepoChecks(deps, '/r', config(), true)
+    expect(dry.problems.join('\n')).toContain('git status')
+  })
+  it('fails closed when fetch fails, as a warning in dry-run', async () => {
+    const deps = setup()
+    deps.responses['git fetch'] = { code: 1, stderr: 'no network' }
+    expect((await localRepoChecks(deps, '/r', config(), false)).problems.join('\n')).toContain('origin/main')
+    const dry = await localRepoChecks(deps, '/r', config(), true)
+    expect(dry.problems).toEqual([])
+    expect(dry.warnings.join('\n')).toContain('origin/main')
+  })
+  for (const which of ['HEAD', 'origin/main']) {
+    it(`fails closed when rev-parse ${which} fails, as a warning in dry-run`, async () => {
+      const deps = setup()
+      deps.responses[`git rev-parse ${which}`] = { code: 128, stdout: '', stderr: 'fatal: bad revision' }
+      const real = await localRepoChecks(deps, '/r', config(), false)
+      expect(real.problems.join('\n')).toContain('could not read HEAD/origin/main')
+      const dry = await localRepoChecks(deps, '/r', config(), true)
+      expect(dry.problems).toEqual([])
+      expect(dry.warnings.join('\n')).toContain('could not read HEAD/origin/main')
+    })
+  }
+  it('fails closed when both rev-parse print nothing', async () => {
+    const deps = setup('', '', '')
+    const real = await localRepoChecks(deps, '/r', config(), false)
+    expect(real.problems.join('\n')).toContain('could not read HEAD/origin/main')
+  })
 })
 
 describe('remoteBranchExists', () => {

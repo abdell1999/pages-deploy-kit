@@ -47,6 +47,12 @@ describe('resolveContext in CI', () => {
     const r = await resolveContext(fakeDeps({ env }), '/r', config())
     expect(r.problems.join('\n')).toContain('DEPLOY_TOKEN')
   })
+  it('reports a missing GITHUB_SHA', async () => {
+    const { GITHUB_SHA: _s, ...env } = ciEnv
+    const r = await resolveContext(fakeDeps({ env }), '/r', config())
+    expect(r.context).toBeUndefined()
+    expect(r.problems.join('\n')).toContain('GITHUB_SHA')
+  })
   it('trims the token and treats a blank one as absent', async () => {
     const ok = await resolveContext(fakeDeps({ env: { ...ciEnv, DEPLOY_TOKEN: ' t\n' } }), '/r', config())
     expect(ok.context?.token).toBe('t')

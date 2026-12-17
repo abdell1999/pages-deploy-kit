@@ -26,7 +26,7 @@ export function parseArgs(argv: string[]): { command: Command; flags: Flags; pro
   for (const arg of argv) {
     if (arg === '--help' || arg === '-h') help = true
     else if (arg === '--version') version = true
-    else if (FLAGS[arg]) flags[FLAGS[arg]!] = true
+    else if (Object.hasOwn(FLAGS, arg)) flags[FLAGS[arg]!] = true
     else if (arg.startsWith('-') && arg !== '-') problems.push(`unknown option ${arg}`)
     else words.push(arg)
   }
