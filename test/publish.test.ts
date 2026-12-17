@@ -77,7 +77,7 @@ describe('publish', () => {
       'git add -A',
       'git status --porcelain',
       'git commit -q -m Update from https://github.com/o/app/commit/abc',
-      'git push -q origin prod',
+      'git push -q origin HEAD:refs/heads/prod',
     ])
     expect(snap.has(`${r.dir}/old.js`)).toBe(false)
     expect(snap.has(`${r.dir}/.git/HEAD`)).toBe(true)
@@ -103,6 +103,7 @@ describe('publish', () => {
 
   it('redacts the token and its base64 from a clone failure', async () => {
     const deps = setup()
+    deps.files.set('/tmp/app-public-1/seed', 'x')
     deps.responses['git -c'] = {
       code: 128, stderr: 'fatal: ... Authorization: Basic ' + Buffer.from('x-access-token:t0k').toString('base64') + ' t0k',
     }
@@ -111,7 +112,20 @@ describe('publish', () => {
     expect(err.message).toContain('could not clone')
     expect(err.message).not.toContain('t0k')
     expect(err.message).not.toContain(Buffer.from('x-access-token:t0k').toString('base64'))
-    expect(deps.removed.length + deps.tempDirs.length).toBeGreaterThan(0)
+    expect(deps.tempDirs).toEqual(['/tmp/app-public-1'])
+    expect(deps.removed).toContain('/tmp/app-public-1')
+  })
+
+  it('redacts the token and its base64 from a push failure in CI', async () => {
+    const deps = setup()
+    const b64 = Buffer.from('x-access-token:t0k').toString('base64')
+    deps.responses['git push'] = { code: 1, stderr: `remote: denied, header Authorization: Basic ${b64} (t0k)` }
+    const err = await run(deps, ci).catch((e) => e)
+    expect(err).toBeInstanceOf(DeployError)
+    expect(err.message).toContain('run it again')
+    expect(err.message).toContain('remote: denied')
+    expect(err.message).not.toContain('t0k')
+    expect(err.message).not.toContain(b64)
   })
 
   it('returns no-changes without commit or push and removes the folder', async () => {
@@ -133,6 +147,36 @@ describe('publish', () => {
     expect(lines.some((l) => l.includes(' push '))).toBe(false)
     expect(deps.removed).not.toContain(deps.tempDirs[0])
     expect(deps.logs.join('\n')).toContain(deps.tempDirs[0])
+  })
+
+  it('dry run with no changes removes the folder', async () => {
+    const deps = setup()
+    deps.responses['git status'] = { stdout: '' }
+    const r = await run(deps, local, config(), true)
+    expect(r.status).toBe('no-changes')
+    expect(deps.removed).toContain(deps.tempDirs[0])
+  })
+
+  it('a cleanup error after a push is logged and the result is still pushed', async () => {
+    const deps = setup()
+    deps.remove = async (path) => {
+      if (path === deps.tempDirs[0]) throw new Error('EBUSY: resource busy')
+    }
+    const r = await run(deps)
+    expect(r.status).toBe('pushed')
+    expect(deps.logs.join('\n')).toContain(`! Could not remove the temporary clone ${deps.tempDirs[0]}: EBUSY: resource busy`)
+  })
+
+  it('a cleanup error after a git failure keeps the original error', async () => {
+    const deps = setup()
+    deps.responses['git push'] = { code: 1, stderr: 'rejected' }
+    deps.remove = async (path) => {
+      if (path === deps.tempDirs[0]) throw new Error('EBUSY: resource busy')
+    }
+    const err = await run(deps).catch((e) => e)
+    expect(err).toBeInstanceOf(DeployError)
+    expect(err.message).toContain('run it again')
+    expect(deps.logs.join('\n')).toContain('Could not remove the temporary clone')
   })
 
   it('a rejected push fails, cleans up and is not retried', async () => {

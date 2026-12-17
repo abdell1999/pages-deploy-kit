@@ -63,7 +63,7 @@ export function realDeps(): Deps {
     writeFile: (path, data) => fs.writeFile(path, data, 'utf8'),
     exists: (path) => fs.access(path).then(() => true, () => false),
     listDir: (path) => fs.readdir(path),
-    remove: (path) => fs.rm(path, { recursive: true, force: true }),
+    remove: (path) => fs.rm(path, { recursive: true, force: true, maxRetries: 3 }),
     copyDir: (from, to) => fs.cp(from, to, { recursive: true }),
     copyFile: (from, to) => fs.copyFile(from, to),
     makeTempDir: (prefix) => fs.mkdtemp(join(tmpdir(), prefix)),

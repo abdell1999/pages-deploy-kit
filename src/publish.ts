@@ -55,6 +55,7 @@ export async function publish(
   const repoName = config.publicRepo.split('/')[1]
   const tmp = await deps.makeTempDir(`${repoName}-`)
   const dir = `${tmp}/clone`
+  let keep = false
   try {
     const clone = await git([
       '-c', 'core.longpaths=true', 'clone', '-q', '--depth', '1', '--branch', config.branch,
@@ -87,16 +88,24 @@ export async function publish(
     if (commit.code !== 0) throw fail('git commit failed', commit.stderr)
 
     if (dryRun) {
+      keep = true
       deps.log(`Dry run: committed but not pushed. The clone is kept at ${dir}`)
       return { status: 'dry-run', dir }
     }
 
-    const push = await git(['push', '-q', 'origin', config.branch], dir, netEnv)
+    const push = await git(['push', '-q', 'origin', `HEAD:refs/heads/${config.branch}`], dir, netEnv)
     if (push.code !== 0) {
       throw fail(`push to ${config.branch} was rejected; another deploy may have landed first, run it again`, push.stderr)
     }
     return { status: 'pushed', dir }
   } finally {
-    if (!dryRun) await deps.remove(tmp)
+    // A failed cleanup must not hide the result (or the error) of the deploy itself.
+    if (!keep) {
+      try {
+        await deps.remove(tmp)
+      } catch (e) {
+        deps.log(`! Could not remove the temporary clone ${tmp}: ${e instanceof Error ? e.message : String(e)}`)
+      }
+    }
   }
 }
