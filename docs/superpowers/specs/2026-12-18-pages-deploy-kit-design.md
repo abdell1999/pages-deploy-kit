@@ -171,7 +171,7 @@ Workflow resultante (ejemplo para el README):
    - `404.html` si `spa404` y falta.
 5. `git add -A`. Sin cambios: «nada que desplegar», código 0.
 6. Commit con `commitMessage`. En `--dry-run`, para aquí.
-7. Push a `branch`. Borra el clon (también si algo falla, salvo en `--dry-run`).
+7. Push a `branch`. Borra el clon, también si algo falla. En `--dry-run` solo lo conserva cuando llega al commit (paso 6), para poder inspeccionarlo.
 8. Mensaje final con la URL `https://<domain>` si hay `domain`.
 
 ### Mensajes y errores
